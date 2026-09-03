@@ -10,9 +10,9 @@ using namespace std;
 SDL_Renderer* renderer;
 SDL_Surface* image;
 SDL_Texture* texture;
-int cw = 107, ch = 144;
+int cardWidth = 107, cardHeight = 144;
 
-SDL_Surface* surface(int x, int w, int h, int a) {
+SDL_Surface* surface(int x, int width, int height, int a) {
 	Uint32 rmask, gmask, bmask, amask;
 	if (SDL_BYTEORDER == SDL_BIG_ENDIAN) {
 		int shift = (a == 3) ? 8 : 0;
@@ -27,21 +27,20 @@ SDL_Surface* surface(int x, int w, int h, int a) {
 		amask = (a == 3) ? 0 : 0xff000000;
 	}
 
-	return SDL_CreateRGBSurfaceFrom((void*)img[x], w, h, 8 * a, a * w, rmask, gmask, bmask, amask);
+	return SDL_CreateRGBSurfaceFrom((void*)img[x], width, height, 8 * a, a * width, rmask, gmask, bmask, amask);
 }
 
 struct Card {
 	int rank, suit;
 	bool faceUp = false, color = false;
-	SDL_Rect rect = {0,0,cw,ch};
+	SDL_Rect rect = {0, 0, cardWidth, cardHeight};
 
 	Card(int r, int s) {
 		rank = r;
 		suit = s;
 
-		if (suit == 0 || suit == 3) {
+		if (suit == 0 || suit == 3)
 			color = true;
-		}
 	}
 
 	Card(const Card &other) {
@@ -53,11 +52,10 @@ struct Card {
 	}
 
 	void show() {
-		if (!faceUp) {
+		if (!faceUp)
 			image = surface(52, 71, 96, 3);
-		} else {
-			image = surface(suit*13 + rank, 71, 96, 3);
-		}
+		else
+			image = surface(suit * 13 + rank, 71, 96, 3);
 
 		texture = SDL_CreateTextureFromSurface(renderer, image);
 		SDL_FreeSurface(image);
@@ -71,7 +69,7 @@ struct Card {
 
 struct Pile {
 	vector<Card*> cards;
-	SDL_Rect rect = {0,0,cw,ch};
+	SDL_Rect rect = {0, 0, cardWidth, cardHeight};
 
 	void add(Card* card) {
 		cards.push_back(card);

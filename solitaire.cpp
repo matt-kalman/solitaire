@@ -6,17 +6,13 @@ struct Game {
 	Pile tableau[7], foundation[4], stock[2];
 
 	Game() {
-		for (auto& i : tableau) {
-			i.rect.y = ch+30;
-		} for (auto& i : foundation) {
-			i.rect.y = 15;
-		} for (auto& i : stock) {
-			i.rect.y = 15;
-		}
+		for (auto& i : tableau) i.rect.y = cardHeight + 30;
+		for (auto& i : foundation) i.rect.y = 15;
+		for (auto& i : stock) i.rect.y = 15;
 
 		for (int rank = 0; rank < 13; rank++) {
 			for (int suit = 0; suit < 4; suit++) {
-				stock[0].add(new Card(rank,suit));
+				stock[0].add(new Card(rank, suit));
 			}
 		}
 
@@ -27,26 +23,25 @@ struct Game {
 			for (int x = 0; x <= i; x++) {
 				stock[0].give(stock[0].cards.front(), t);
 			}
+
 			t.cards.at(i)->flip();
 			i++;
 		}
 
-		for (auto& card : stock[0].cards) {
-			card->flip();
-		}
+		for (auto& card : stock[0].cards) card->flip();
 	}
 };
 
 SDL_Window* window; SDL_Event event;
-SDL_Rect reset = {0,0,104,31}, undo = {0,0,85,31}, solve = {0,0,103,31};
-int w = 1000, h = 700, vw = 1000, offset[2];
+SDL_Rect reset = {0, 0, 104, 31}, undo = {0, 0, 85, 31}, solve = {0, 0, 103, 31};
+int width = 1000, height = 700, viewWidth = 1000, offset[2];
 bool done, solving;
-Card deal = Card(0,0);
+Card deal = Card(0, 0);
 Pile* pile; Card* card;
 Game game; vector<Game> undoarray;
 
 void drawrect(SDL_Rect &rect) {
-	SDL_SetRenderDrawColor(renderer,25,145,95,255);
+	SDL_SetRenderDrawColor(renderer, 25, 145, 95, 255);
 	SDL_RenderFillRect(renderer, &rect);
 }
 
@@ -63,36 +58,31 @@ void drawtext(SDL_Rect &rect, int i) {
 	texture = NULL;
 }
 
-int m(int i) {
+int mouse(int i) {
 	SDL_Point point;
 	SDL_GetMouseState(&point.x, &point.y);
-	if (!i) {
-		return point.x;
-	} else {
-		return point.y;
-	}
+
+	return i ? point.y : point.x;
 }
 bool pos(SDL_Rect v) {
-	SDL_Point point = {m(0),m(1)};
-	return SDL_PointInRect(&point,&v);
+	SDL_Point point = {mouse(0), mouse(1)};
+	return SDL_PointInRect(&point, &v);
 }
 
 void setdim() {
-	game.stock[0].rect.x = (w-vw)/2+15;
-	deal.rect.x = (w-vw)/2+15;
+	game.stock[0].rect.x = (width - viewWidth) / 2 + 15;
+	deal.rect.x = (width - viewWidth) / 2 + 15;
 	deal.rect.y = 15;
 
 	int i = 0;
 	for (auto& t : game.tableau) {
 		int fu = 0, n = 0;
-		t.rect.x = (w-vw-cw)/2 + (2*i+1)*vw/14;
+		t.rect.x = (width - viewWidth - cardWidth) / 2 + (2 * i + 1) * viewWidth / 14;
 
 		for (auto& x : t.cards) {
-			x->rect.x = (w-vw-cw)/2 + (2*i+1)*vw/14;
-			x->rect.y = ch+30 + 10*n + 15*fu;
-			if (x->faceUp) {
-				fu++;
-			}
+			x->rect.x = (width - viewWidth - cardWidth) / 2 + (2 * i + 1) * viewWidth / 14;
+			x->rect.y = (cardHeight + 30) + (10 * n) + (15 * fu);
+			if (x->faceUp) fu++;
 			n++;
 		}
 		i++;
@@ -100,28 +90,28 @@ void setdim() {
 
 	i = 1;
 	for (auto& f : game.foundation) {
-		f.rect.x = (w+vw)/2 - cw*i-15*i;
+		f.rect.x = (width + viewWidth) / 2 - cardWidth * i - 15 * i;
 
 		for (auto& x : f.cards) {
-			x->rect.x = (w+vw)/2 - cw*i-15*i;
+			x->rect.x = (width + viewWidth) / 2 - cardWidth * i - 15 * i;
 			x->rect.y = 15;
 		}
 		i++;
 	}
 
 	for (auto& x : game.stock[1].cards) {
-		x->rect.x = (w-vw)/2 + cw+30;
+		x->rect.x = (width - viewWidth) / 2 + cardWidth + 30;
 		x->rect.y = 15;
 	}
 
-	reset.x = (w-vw)/2+8;
-	reset.y = h-reset.h-8;
+	reset.x = (width - viewWidth) / 2 + 8;
+	reset.y = height - reset.h - 8;
 
-	undo.x = (w+vw)/2-undo.w-8;
-	undo.y = h-undo.h-8;
+	undo.x = (width + viewWidth) / 2 - undo.w - 8;
+	undo.y = height - undo.h - 8;
 
-	solve.x = (w-vw)/2+cw+30;
-	solve.y = (ch-solve.h)/2+15;
+	solve.x = (width - viewWidth) / 2 + cardWidth + 30;
+	solve.y = (cardHeight - solve.h) / 2 + 15;
 
 	done = false;
 
@@ -141,24 +131,17 @@ void setdim() {
 
 	if (done) {
 		for (auto& f : game.foundation) {
-			if (f.cards.size() == 13) {
-				done = false;
-			} else {
-				done = true;
-				break;
-			}
+			done = (f.cards.size() != 13);
+			if (done) break;
 		}
 	}
 }
 
 void each(Pile i, int r=1) {
-	if (r) {
-		drawrect(i.rect);
-	}
+	if (r) drawrect(i.rect);
+
 	for (auto& x : i.cards) {
-		if (x != card) {
-			x->show();
-		}
+		if (x != card) x->show();
 	}
 }
 
@@ -168,20 +151,18 @@ int index() {
 }
 
 void show() {
-	SDL_SetRenderDrawColor(renderer,15,112,71,255);
+	SDL_SetRenderDrawColor(renderer, 15, 112, 71, 255);
 	SDL_RenderClear(renderer);
 
-	if (!game.stock[0].cards.empty()) {
-		deal.show();
-	} else {
+	if (game.stock[0].cards.empty()) {
 		drawrect(game.stock[0].rect);
+	} else {
+		deal.show();
 	}
 
-	for (auto& t : game.tableau) {
-		each(t);
-	} for (auto& f : game.foundation) {
-		each(f);
-	} each(game.stock[1],0);
+	for (auto& t : game.tableau) each(t);
+	for (auto& f : game.foundation) each(f);
+	each(game.stock[1], 0);
 
 	if (card) {
 		auto it = find(begin(pile->cards), end(pile->cards), card);
@@ -195,9 +176,7 @@ void show() {
 	drawtext(reset, 54);
 	drawtext(undo, 55);
 
-	if (done) {
-		drawtext(solve, 56);
-	}
+	if (done) drawtext(solve, 56);
 
 	SDL_RenderPresent(renderer);
 }
@@ -206,18 +185,18 @@ void get(Pile* i) {
 	for (auto& x : i->cards) {
 		if (pos(x->rect)) {
 			pile = i, card = x;
-			offset[0] = m(0)-card->rect.x;
-			offset[1] = m(1)-card->rect.y;
+			offset[0] = mouse(0) - card->rect.x;
+			offset[1] = mouse(1) - card->rect.y;
 		}
 	}
 }
 
 int main(int argc, char* argv[]) {
-	srand(time(0));
+	rand(time(0));
 	game = Game();
 
 	SDL_Init(SDL_INIT_EVERYTHING);
-	window = SDL_CreateWindow("Solitaire", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_RESIZABLE|SDL_WINDOW_MAXIMIZED);
+	window = SDL_CreateWindow("Solitaire", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_RESIZABLE|SDL_WINDOW_MAXIMIZED);
 	SDL_SetWindowIcon(window, surface(53, 64, 64, 4));
 	renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
 
@@ -226,24 +205,25 @@ int main(int argc, char* argv[]) {
 		pile = NULL, card = NULL;
 		show();
 		SDL_WaitEvent(&event);
+
 		if (event.type == SDL_QUIT) {
 			break;
-		} if (event.type == SDL_WINDOWEVENT) {
-			SDL_GetWindowSize(window, &w, &h);
+		}
+		if (event.type == SDL_WINDOWEVENT) {
+			SDL_GetWindowSize(window, &width, &height);
 			setdim();
-		} if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
-			for (auto& t : game.tableau) {
-				get(&t);
-			} for (auto& f : game.foundation) {
-				get(&f);
-			} get(&game.stock[1]);
+		}
+		if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
+			for (auto& t : game.tableau) get(&t);
+			for (auto& f : game.foundation) get(&f);
+			get(&game.stock[1]);
 
 			while ((card && card->faceUp) || pos(deal.rect) ||
 			pos(reset) || pos(undo) || pos(solve)) {
 				if (card) {
 					for (int i = index(); i < pile->cards.size(); i++) {
-						pile->cards.at(i)->rect.x = m(0)-offset[0];
-						pile->cards.at(i)->rect.y = m(1)-offset[1]+25*(i-index());
+						pile->cards.at(i)->rect.x = mouse(0)-offset[0];
+						pile->cards.at(i)->rect.y = mouse(1)-offset[1]+25*(i-index());
 					}
 				}
 				show();
